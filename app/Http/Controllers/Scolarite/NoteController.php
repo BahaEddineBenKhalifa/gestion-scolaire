@@ -60,7 +60,6 @@ class NoteController extends Controller
 
         try {
             $extraction = $ocrService->extract($fichier, [
-                'teacherId' => $enseignement->maitre_id,
                 'requestId' => $import->request_id,
                 'includeCrops' => true,
             ]);
