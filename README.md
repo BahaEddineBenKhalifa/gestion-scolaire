@@ -100,7 +100,7 @@ Les paramètres sont définis dans `.env` et lus par `config/services.php` :
 ```dotenv
 OCR_SERVICE_URL=http://host.docker.internal:8090/v1/extractions
 OCR_API_KEY=
-OCR_SERVICE_TIMEOUT=120
+OCR_SERVICE_TIMEOUT=300
 ```
 
 L’URL par défaut permet au conteneur Laravel de joindre un service OCR publié sur l’hôte Windows, port `8090`. Modifiez-la si le service écoute ailleurs. `OCR_API_KEY` est facultative; l’en-tête `X-Api-Key` n’est envoyé que si une clé est renseignée. Le délai est exprimé en secondes.

@@ -38,7 +38,7 @@ return [
     'ocr' => [
         'url' => env('OCR_SERVICE_URL', 'http://host.docker.internal:8090/v1/extractions'),
         'api_key' => env('OCR_API_KEY'),
-        'timeout' => (int) env('OCR_SERVICE_TIMEOUT', 120),
+        'timeout' => (int) env('OCR_SERVICE_TIMEOUT', 300),
     ],
 
 ];

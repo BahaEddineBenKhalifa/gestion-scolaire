@@ -88,7 +88,7 @@ class OcrImportFlowTest extends TestCase
     public function test_import_creates_pending_notes_and_preserves_unmatched_and_special_cells_until_explicit_validation(): void
     {
         Storage::fake('local');
-        [$enseignement, $eleve, $maitre] = $this->createTeaching();
+        [$enseignement, $eleve] = $this->createTeaching();
         $scolarite = User::factory()->create(['role' => User::ROLE_SCOLARITE]);
         $crop = base64_encode("\x89PNG\r\n\x1a\n");
         Http::fake(['*' => Http::response([
@@ -148,8 +148,7 @@ class OcrImportFlowTest extends TestCase
         Storage::disk('local')->assertExists($import->fichier_source);
 
         Http::assertSent(fn (ClientRequest $request) => $request->hasFile('file')
-            && str_contains($request->body(), 'name="teacherId"')
-            && str_contains($request->body(), (string) $maitre->id)
+            && ! str_contains($request->body(), 'name="teacherId"')
             && str_contains($request->body(), 'name="includeCrops"'));
 
         $this->actingAs($scolarite)
@@ -273,6 +272,6 @@ class OcrImportFlowTest extends TestCase
             'classe_id' => $classe->id,
         ]);
 
-        return [$enseignement, $eleve, $maitre];
+        return [$enseignement, $eleve];
     }
 }
