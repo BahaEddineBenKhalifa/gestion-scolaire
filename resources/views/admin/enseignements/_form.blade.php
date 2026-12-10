@@ -1,0 +1,11 @@
+@php($isEdit = isset($enseignement))
+<form method="POST" action="{{ $isEdit ? route('admin.enseignements.update', $enseignement) : route('admin.enseignements.store') }}" class="space-y-5">
+    @csrf
+    @if($isEdit) @method('PUT') @endif
+    <div class="space-y-5">
+        <div><x-input-label for="maitre_id" value="Maître" /><select id="maitre_id" name="maitre_id" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required><option value="">Choisir un maître</option>@foreach($maitres as $maitre)<option value="{{ $maitre->id }}" @selected((string) old('maitre_id', $enseignement->maitre_id ?? '') === (string) $maitre->id)>{{ $maitre->name }} · {{ $maitre->email }}</option>@endforeach</select><x-input-error :messages="$errors->get('maitre_id')" class="mt-2" /></div>
+        <div><x-input-label for="classe_id" value="Classe" /><select id="classe_id" name="classe_id" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required><option value="">Choisir une classe</option>@foreach($classes as $classe)<option value="{{ $classe->id }}" @selected((string) old('classe_id', $enseignement->classe_id ?? '') === (string) $classe->id)>{{ $classe->nom }} · {{ $classe->niveau }} · {{ $classe->anneeScolaire?->libelle }}</option>@endforeach</select><x-input-error :messages="$errors->get('classe_id')" class="mt-2" /></div>
+        <div><x-input-label for="matiere_id" value="Matière" /><select id="matiere_id" name="matiere_id" class="mt-1 block w-full rounded-md border-slate-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500" required><option value="">Choisir une matière</option>@foreach($matieres as $matiere)<option value="{{ $matiere->id }}" @selected((string) old('matiere_id', $enseignement->matiere_id ?? '') === (string) $matiere->id)>{{ $matiere->nom }} ({{ $matiere->code }})</option>@endforeach</select><x-input-error :messages="$errors->get('matiere_id')" class="mt-2" /></div>
+    </div>
+    <div class="flex justify-end gap-3 border-t border-slate-100 pt-4"><a href="{{ route('admin.enseignements.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Annuler</a><x-primary-button>{{ $isEdit ? 'Enregistrer' : 'Créer l’affectation' }}</x-primary-button></div>
+</form>
