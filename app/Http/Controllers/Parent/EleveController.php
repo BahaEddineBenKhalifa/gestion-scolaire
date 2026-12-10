@@ -7,8 +7,10 @@ use App\Models\Eleve;
 use App\Models\EmploiDuTemps;
 use App\Models\Note;
 use App\Models\Presence;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Http\Request;
 
 class EleveController extends Controller
 {
@@ -21,17 +23,18 @@ class EleveController extends Controller
         ]);
     }
 
-    public function notes(Eleve $eleve): View
+    public function notes(Request $request, Eleve $eleve): View
     {
         $this->authorize('view', $eleve);
 
         return view('parent.enfants.notes', [
             'eleve' => $eleve,
-            'notes' => $eleve->notes()
-                ->where('statut', Note::STATUT_VALIDEE)
-                ->with(['enseignement.matiere'])
-                ->latest('date_evaluation')
-                ->paginate(30),
+            'notes' => DataGrid::paginate($eleve->notes()->where('statut', Note::STATUT_VALIDEE)->with(['enseignement.matiere']), $request, [
+                'search' => ['libelle', 'enseignement.matiere.nom'],
+                'sorts' => ['evaluation' => 'libelle', 'date' => 'date_evaluation', 'note' => 'valeur'],
+                'default' => ['date', 'desc'],
+                'per_page' => 30,
+            ]),
         ]);
     }
 
@@ -51,16 +54,21 @@ class EleveController extends Controller
         ]);
     }
 
-    public function presences(Eleve $eleve): View
+    public function presences(Request $request, Eleve $eleve): View
     {
         $this->authorize('view', $eleve);
 
         return view('parent.enfants.presences', [
             'eleve' => $eleve,
-            'presences' => Presence::with('emploiDuTemps.enseignement.matiere')
-                ->where('eleve_id', $eleve->id)
-                ->latest('date_seance')
-                ->paginate(30),
+            'presences' => DataGrid::paginate(Presence::with('emploiDuTemps.enseignement.matiere')->where('eleve_id', $eleve->id), $request, [
+                'filters' => ['statut' => 'statut'],
+                'sorts' => ['date' => 'date_seance', 'statut' => 'statut'],
+                'default' => ['date', 'desc'],
+                'per_page' => 30,
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['present' => 'Présent', 'absent' => 'Absent', 'retard' => 'En retard']],
+            ],
         ]);
     }
 }

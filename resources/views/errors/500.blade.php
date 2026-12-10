@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Une erreur est survenue')
+@section('code', '500')
+@section('heading', 'Une erreur est survenue')
+@section('message', 'Un problème inattendu nous empêche d’afficher cette page. Réessayez dans un instant ; si le problème persiste, prévenez l’administration.')

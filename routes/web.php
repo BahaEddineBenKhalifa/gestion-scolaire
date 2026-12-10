@@ -27,9 +27,7 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/', function () {
-    return 'c\'est la page d\'accueil';
-})->name('home');
+Route::view('/', 'home')->name('home');
 
 Route::get('/about', function () {
     return 'c\'est la page présentation';

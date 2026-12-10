@@ -6,17 +6,33 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\ClasseRequest;
 use App\Models\AnneeScolaire;
 use App\Models\Classe;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class ClasseController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Classe::class);
 
         return view('admin.classes.index', [
-            'classes' => Classe::with('anneeScolaire')->orderBy('nom')->paginate(20),
+            'classes' => DataGrid::paginate(Classe::with('anneeScolaire'), $request, [
+                'search' => ['nom', 'niveau', 'section'],
+                'filters' => ['annee' => 'annee_scolaire_id'],
+                'sorts' => [
+                    'nom' => 'nom',
+                    'niveau' => 'niveau',
+                    'section' => 'section',
+                    'annee' => DataGrid::byRelated(AnneeScolaire::class, 'libelle', 'annee_scolaire_id'),
+                    'capacite' => 'capacite',
+                ],
+                'default' => ['nom', 'asc'],
+            ]),
+            'filtres' => [
+                'annee' => ['label' => 'Toutes les années', 'options' => AnneeScolaire::orderByDesc('date_debut')->pluck('libelle', 'id')->all()],
+            ],
         ]);
     }
 

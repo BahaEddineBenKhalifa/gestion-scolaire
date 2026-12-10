@@ -2,7 +2,7 @@
 @section('title', 'Détail du paiement')
 @section('content')
     <x-page-heading title="Détail du paiement" />
-    <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card">
         <dl class="grid gap-5 sm:grid-cols-2">
             <div><dt class="text-sm text-slate-500">Élève</dt><dd class="mt-1 font-semibold">{{ $paiement->eleve?->prenom }} {{ $paiement->eleve?->nom }}</dd></div>
             <div><dt class="text-sm text-slate-500">Montant</dt><dd class="mt-1 font-semibold">{{ number_format((float) $paiement->montant, 2, ',', ' ') }} DT</dd></div>

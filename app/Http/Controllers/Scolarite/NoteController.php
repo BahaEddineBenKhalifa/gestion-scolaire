@@ -6,34 +6,55 @@ use App\Exceptions\OcrServiceException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Scolarite\ImporterNotesRequest;
 use App\Http\Requests\Scolarite\ValiderNoteRequest;
+use App\Models\Eleve;
 use App\Models\Enseignement;
 use App\Models\Note;
 use App\Models\OcrImport;
 use App\Services\OcrService;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use RuntimeException;
 
 class NoteController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Note::class);
 
+        $enseignements = Enseignement::with(['classe', 'matiere', 'maitre'])
+            ->orderBy('id')
+            ->get();
+
         return view('scolarite.notes.index', [
-            'notes' => Note::with(['eleve', 'enseignement.classe', 'enseignement.matiere'])
-                ->latest('date_evaluation')
-                ->paginate(20),
-            'enseignements' => Enseignement::with(['classe', 'matiere', 'maitre'])
-                ->orderBy('id')
-                ->get(),
+            'notes' => DataGrid::paginate(Note::with(['eleve', 'enseignement.classe', 'enseignement.matiere']), $request, [
+                'search' => ['libelle', 'eleve.nom', 'eleve.prenom', 'eleve.matricule'],
+                'filters' => ['statut' => 'statut', 'enseignement' => 'enseignement_id'],
+                'sorts' => [
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'nom', 'eleve_id'),
+                    'evaluation' => 'libelle',
+                    'note' => 'valeur',
+                    'statut' => 'statut',
+                    'date' => 'date_evaluation',
+                ],
+                'default' => ['date', 'desc'],
+            ]),
+            'enseignements' => $enseignements,
             'imports' => OcrImport::query()
                 ->select(['id', 'enseignement_id', 'libelle', 'date_evaluation', 'statut', 'created_at'])
                 ->with(['enseignement.classe', 'enseignement.matiere'])
                 ->latest()
-                ->paginate(10, ['*'], 'imports_page'),
+                ->paginate(10, ['*'], 'imports_page')
+                ->withQueryString(),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['en_attente' => 'En attente', 'validee' => 'Validée']],
+                'enseignement' => ['label' => 'Toutes les classes / matières', 'options' => $enseignements
+                    ->mapWithKeys(fn ($e) => [$e->id => ($e->classe?->nom ?? '—').' · '.($e->matiere?->nom ?? '—')])
+                    ->all()],
+            ],
         ]);
     }
 

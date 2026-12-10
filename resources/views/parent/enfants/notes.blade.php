@@ -2,12 +2,13 @@
 @section('title', 'Notes de '.$eleve->prenom.' '.$eleve->nom)
 @section('content')
     <x-page-heading :title="'Notes de '.$eleve->prenom.' '.$eleve->nom" description="Seules les notes validées par la scolarité sont affichées." />
-    <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
+        <x-grid.toolbar placeholder="Évaluation ou matière…" :filters="$filtres ?? []" :total="$notes->total()" />
         <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-100 text-sm">
-            <thead class="bg-slate-50 text-left text-xs uppercase tracking-wide text-slate-500"><tr><th class="px-5 py-3">Évaluation</th><th class="px-5 py-3">Matière</th><th class="px-5 py-3">Date</th><th class="px-5 py-3">Résultat</th></tr></thead>
-            <tbody class="divide-y divide-slate-100">
+            <thead class="bg-slate-50/80 text-left text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500"><tr><x-grid.th sort="evaluation">Évaluation</x-grid.th><th class="px-5 py-3">Matière</th><x-grid.th sort="date">Date</x-grid.th><x-grid.th sort="note">Résultat</x-grid.th></tr></thead>
+            <tbody class="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
                 @forelse($notes as $note)
-                    <tr><td class="px-5 py-4 font-medium">{{ $note->libelle }}</td><td class="px-5 py-4 text-slate-600">{{ $note->enseignement?->matiere?->nom }}</td><td class="px-5 py-4 text-slate-600">{{ $note->date_evaluation->format('d/m/Y') }}</td><td class="px-5 py-4 font-semibold">{{ $note->valeur }} / {{ $note->bareme }}</td></tr>
+                    <tr><td class="px-5 py-3.5 font-medium">{{ $note->libelle }}</td><td class="px-5 py-3.5 text-slate-600">{{ $note->enseignement?->matiere?->nom }}</td><td class="px-5 py-3.5 text-slate-600">{{ $note->date_evaluation->format('d/m/Y') }}</td><td class="px-5 py-3.5 font-semibold">{{ $note->valeur }} / {{ $note->bareme }}</td></tr>
                 @empty
                     <tr><td colspan="4"><x-empty-state message="Aucune note validée n’est disponible pour cet élève." /></td></tr>
                 @endforelse

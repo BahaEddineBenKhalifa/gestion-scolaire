@@ -8,19 +8,34 @@ use App\Models\Classe;
 use App\Models\Enseignement;
 use App\Models\Matiere;
 use App\Models\User;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class EnseignementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Enseignement::class);
 
         return view('admin.enseignements.index', [
-            'enseignements' => Enseignement::with(['maitre', 'classe', 'matiere'])
-                ->latest()
-                ->paginate(20),
+            'enseignements' => DataGrid::paginate(Enseignement::with(['maitre', 'classe', 'matiere']), $request, [
+                'search' => ['maitre.name', 'classe.nom', 'matiere.nom'],
+                'filters' => ['maitre' => 'maitre_id', 'classe' => 'classe_id', 'matiere' => 'matiere_id'],
+                'sorts' => [
+                    'maitre' => DataGrid::byRelated(User::class, 'name', 'maitre_id'),
+                    'classe' => DataGrid::byRelated(Classe::class, 'nom', 'classe_id'),
+                    'matiere' => DataGrid::byRelated(Matiere::class, 'nom', 'matiere_id'),
+                    'recent' => 'created_at',
+                ],
+                'default' => ['recent', 'desc'],
+            ]),
+            'filtres' => [
+                'maitre' => ['label' => 'Tous les enseignants', 'options' => User::where('role', User::ROLE_MAITRE)->orderBy('name')->pluck('name', 'id')->all()],
+                'classe' => ['label' => 'Toutes les classes', 'options' => Classe::orderBy('nom')->pluck('nom', 'id')->all()],
+                'matiere' => ['label' => 'Toutes les matières', 'options' => Matiere::orderBy('nom')->pluck('nom', 'id')->all()],
+            ],
         ]);
     }
 

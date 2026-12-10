@@ -4,24 +4,42 @@ namespace App\Http\Controllers\Maitre;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Maitre\PresenceRequest;
+use App\Models\Eleve;
 use App\Models\EmploiDuTemps;
 use App\Models\Presence;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 class PresenceController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Presence::class);
         $userId = auth()->id();
 
+        $query = Presence::with(['eleve', 'emploiDuTemps.enseignement.classe'])
+            ->whereHas('emploiDuTemps.enseignement', function ($query) use ($userId) {
+                $query->where('maitre_id', $userId);
+            });
+
         return view('maitre.presences.index', [
-            'presences' => Presence::with(['eleve', 'emploiDuTemps.enseignement.classe'])
-                ->whereHas('emploiDuTemps.enseignement', function ($query) use ($userId) {
-                    $query->where('maitre_id', $userId);
-                })->latest('date_seance')->paginate(30),
+            'presences' => DataGrid::paginate($query, $request, [
+                'search' => ['remarque', 'eleve.nom', 'eleve.prenom'],
+                'filters' => ['statut' => 'statut'],
+                'sorts' => [
+                    'date' => 'date_seance',
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'nom', 'eleve_id'),
+                    'statut' => 'statut',
+                ],
+                'default' => ['date', 'desc'],
+                'per_page' => 30,
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['present' => 'Présent', 'absent' => 'Absent', 'retard' => 'En retard']],
+            ],
         ]);
     }
 

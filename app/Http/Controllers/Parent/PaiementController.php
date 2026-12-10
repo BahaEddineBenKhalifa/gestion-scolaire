@@ -7,21 +7,36 @@ use App\Http\Requests\Parent\PaiementRequest;
 use App\Models\Echeancier;
 use App\Models\Eleve;
 use App\Models\Paiement;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class PaiementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Paiement::class);
         $eleveIds = auth()->user()->eleves()->select('eleves.id');
 
         return view('parent.paiements.index', [
-            'paiements' => Paiement::with(['eleve', 'echeancier'])
-                ->whereIn('eleve_id', $eleveIds)
-                ->latest('date_paiement')
-                ->paginate(20),
+            'paiements' => DataGrid::paginate(Paiement::with(['eleve', 'echeancier'])->whereIn('eleve_id', $eleveIds), $request, [
+                'search' => ['mode', 'eleve.nom', 'eleve.prenom'],
+                'filters' => ['enfant' => 'eleve_id', 'statut' => 'statut'],
+                'sorts' => [
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'prenom', 'eleve_id'),
+                    'date' => 'date_paiement',
+                    'montant' => 'montant',
+                    'mode' => 'mode',
+                    'statut' => 'statut',
+                ],
+                'default' => ['date', 'desc'],
+            ]),
+            'filtres' => [
+                'enfant' => ['label' => 'Tous mes enfants', 'options' => auth()->user()->eleves()->orderBy('prenom')->get()
+                    ->mapWithKeys(fn ($eleve) => [$eleve->id => $eleve->prenom.' '.$eleve->nom])->all()],
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['en_attente' => 'En attente', 'valide' => 'Validé', 'rejete' => 'Rejeté']],
+            ],
         ]);
     }
 

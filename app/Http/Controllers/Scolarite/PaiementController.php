@@ -3,20 +3,36 @@
 namespace App\Http\Controllers\Scolarite;
 
 use App\Http\Controllers\Controller;
+use App\Models\Eleve;
 use App\Models\Paiement;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class PaiementController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Paiement::class);
 
         return view('scolarite.paiements.index', [
-            'paiements' => Paiement::with(['eleve', 'echeancier', 'declarePar'])
-                ->latest()
-                ->paginate(20),
+            'paiements' => DataGrid::paginate(Paiement::with(['eleve', 'echeancier', 'declarePar']), $request, [
+                'search' => ['eleve.nom', 'eleve.prenom', 'eleve.matricule', 'mode'],
+                'filters' => ['statut' => 'statut'],
+                'sorts' => [
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'nom', 'eleve_id'),
+                    'date' => 'date_paiement',
+                    'montant' => 'montant',
+                    'mode' => 'mode',
+                    'statut' => 'statut',
+                    'recent' => 'created_at',
+                ],
+                'default' => ['recent', 'desc'],
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['en_attente' => 'En attente', 'valide' => 'Validé', 'rejete' => 'Rejeté']],
+            ],
         ]);
     }
 

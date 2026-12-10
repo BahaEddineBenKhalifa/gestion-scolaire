@@ -5,17 +5,27 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AnneeScolaireRequest;
 use App\Models\AnneeScolaire;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class AnneeScolaireController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', AnneeScolaire::class);
 
         return view('admin.annees-scolaires.index', [
-            'anneesScolaires' => AnneeScolaire::query()->orderByDesc('date_debut')->paginate(20),
+            'anneesScolaires' => DataGrid::paginate(AnneeScolaire::query(), $request, [
+                'search' => ['libelle'],
+                'filters' => ['etat' => fn ($query, $value) => $query->where('est_active', $value === '1')],
+                'sorts' => ['libelle' => 'libelle', 'debut' => 'date_debut', 'fin' => 'date_fin', 'etat' => 'est_active'],
+                'default' => ['debut', 'desc'],
+            ]),
+            'filtres' => [
+                'etat' => ['label' => 'Tous les états', 'options' => ['1' => 'Active', '0' => 'Inactive']],
+            ],
         ]);
     }
 

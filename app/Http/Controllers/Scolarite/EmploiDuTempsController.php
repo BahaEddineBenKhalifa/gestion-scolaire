@@ -4,23 +4,43 @@ namespace App\Http\Controllers\Scolarite;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Scolarite\EmploiDuTempsRequest;
+use App\Models\Classe;
 use App\Models\EmploiDuTemps;
 use App\Models\Enseignement;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class EmploiDuTempsController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', EmploiDuTemps::class);
 
         return view('scolarite.emplois-du-temps.index', [
-            'emploisDuTemps' => EmploiDuTemps::with([
+            'emploisDuTemps' => DataGrid::paginate(EmploiDuTemps::with([
                 'enseignement.maitre',
                 'enseignement.classe',
                 'enseignement.matiere',
-            ])->orderBy('jour_semaine')->orderBy('heure_debut')->paginate(30),
+            ]), $request, [
+                'search' => ['salle', 'enseignement.classe.nom', 'enseignement.matiere.nom', 'enseignement.maitre.name'],
+                'filters' => [
+                    'jour' => 'jour_semaine',
+                    'classe' => fn ($query, $value) => $query->whereHas('enseignement', fn ($q) => $q->where('classe_id', $value)),
+                ],
+                'sorts' => [
+                    'jour' => fn ($query, $dir) => $query->orderByRaw(DataGrid::weekdayOrder($query->qualifyColumn('jour_semaine')).' '.$dir)->orderBy($query->qualifyColumn('heure_debut'), $dir),
+                    'horaire' => 'heure_debut',
+                    'salle' => 'salle',
+                ],
+                'default' => ['jour', 'asc'],
+                'per_page' => 30,
+            ]),
+            'filtres' => [
+                'jour' => ['label' => 'Tous les jours', 'options' => ['lundi' => 'Lundi', 'mardi' => 'Mardi', 'mercredi' => 'Mercredi', 'jeudi' => 'Jeudi', 'vendredi' => 'Vendredi', 'samedi' => 'Samedi', 'dimanche' => 'Dimanche']],
+                'classe' => ['label' => 'Toutes les classes', 'options' => Classe::orderBy('nom')->pluck('nom', 'id')->all()],
+            ],
         ]);
     }
 

@@ -1,0 +1,5 @@
+@extends('errors.layout')
+@section('title', 'Maintenance en cours')
+@section('code', '503')
+@section('heading', 'Maintenance en cours')
+@section('message', 'L’application est momentanément indisponible pour maintenance. Merci de revenir dans quelques minutes.')

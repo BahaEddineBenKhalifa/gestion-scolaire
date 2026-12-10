@@ -7,17 +7,36 @@ use App\Http\Requests\Admin\EleveRequest;
 use App\Models\Classe;
 use App\Models\Eleve;
 use App\Models\User;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class EleveController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Eleve::class);
 
         return view('admin.eleves.index', [
-            'eleves' => Eleve::with('classe')->orderBy('nom')->paginate(20),
+            'eleves' => DataGrid::paginate(Eleve::with('classe'), $request, [
+                'search' => ['nom', 'prenom', 'matricule'],
+                'filters' => [
+                    'classe' => 'classe_id',
+                    'statut' => fn ($query, $value) => $query->where($query->qualifyColumn('is_active'), $value === '1'),
+                ],
+                'sorts' => [
+                    'matricule' => 'matricule',
+                    'nom' => fn ($query, $dir) => $query->orderBy('nom', $dir)->orderBy('prenom', $dir),
+                    'classe' => DataGrid::byRelated(Classe::class, 'nom', 'classe_id'),
+                    'statut' => 'is_active',
+                ],
+                'default' => ['nom', 'asc'],
+            ]),
+            'filtres' => [
+                'classe' => ['label' => 'Toutes les classes', 'options' => Classe::orderBy('nom')->pluck('nom', 'id')->all()],
+                'statut' => ['label' => 'Tous les états', 'options' => ['1' => 'Actifs', '0' => 'Inactifs']],
+            ],
         ]);
     }
 

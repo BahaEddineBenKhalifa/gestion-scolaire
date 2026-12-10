@@ -2,7 +2,7 @@
 @section('title', 'Détail de la réclamation')
 @section('content')
     <x-page-heading title="Détail de la réclamation" />
-    <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card">
         <div class="flex flex-wrap items-start justify-between gap-3"><h2 class="text-lg font-semibold">{{ $reclamation->sujet }}</h2><x-status-badge :value="$reclamation->statut" /></div>
         <p class="mt-2 text-sm text-slate-500">Envoyée le {{ $reclamation->created_at->format('d/m/Y à H:i') }}</p>
         <div class="mt-5 whitespace-pre-line rounded-xl bg-slate-50 p-4 text-sm leading-6 text-slate-700">{{ $reclamation->message }}</div>

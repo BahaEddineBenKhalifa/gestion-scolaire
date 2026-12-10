@@ -5,17 +5,23 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\MatiereRequest;
 use App\Models\Matiere;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class MatiereController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Matiere::class);
 
         return view('admin.matieres.index', [
-            'matieres' => Matiere::orderBy('nom')->paginate(20),
+            'matieres' => DataGrid::paginate(Matiere::query(), $request, [
+                'search' => ['code', 'nom', 'description'],
+                'sorts' => ['code' => 'code', 'nom' => 'nom'],
+                'default' => ['nom', 'asc'],
+            ]),
         ]);
     }
 

@@ -4,22 +4,42 @@ namespace App\Http\Controllers\Maitre;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Maitre\NoteRequest;
+use App\Models\Eleve;
 use App\Models\Note;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class NoteController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Note::class);
         $userId = auth()->id();
 
+        $query = Note::with(['eleve', 'enseignement.classe', 'enseignement.matiere'])
+            ->whereHas('enseignement', function ($query) use ($userId) {
+                $query->where('maitre_id', $userId);
+            });
+
         return view('maitre.notes.index', [
-            'notes' => Note::with(['eleve', 'enseignement.classe', 'enseignement.matiere'])
-                ->whereHas('enseignement', function ($query) use ($userId) {
-                    $query->where('maitre_id', $userId);
-                })->latest('date_evaluation')->paginate(30),
+            'notes' => DataGrid::paginate($query, $request, [
+                'search' => ['libelle', 'eleve.nom', 'eleve.prenom'],
+                'filters' => ['statut' => 'statut'],
+                'sorts' => [
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'nom', 'eleve_id'),
+                    'evaluation' => 'libelle',
+                    'note' => 'valeur',
+                    'statut' => 'statut',
+                    'date' => 'date_evaluation',
+                ],
+                'default' => ['date', 'desc'],
+                'per_page' => 30,
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['en_attente' => 'En attente', 'validee' => 'Validée']],
+            ],
         ]);
     }
 

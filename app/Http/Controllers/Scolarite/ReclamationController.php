@@ -4,20 +4,37 @@ namespace App\Http\Controllers\Scolarite;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Scolarite\TraiterReclamationRequest;
+use App\Models\Eleve;
 use App\Models\Reclamation;
+use App\Models\User;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class ReclamationController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Reclamation::class);
 
         return view('scolarite.reclamations.index', [
-            'reclamations' => Reclamation::with(['auteur', 'eleve', 'traiteePar'])
-                ->latest()
-                ->paginate(20),
+            'reclamations' => DataGrid::paginate(Reclamation::with(['auteur', 'eleve', 'traiteePar']), $request, [
+                'search' => ['sujet', 'auteur.name', 'eleve.nom', 'eleve.prenom'],
+                'filters' => ['statut' => 'statut', 'type' => 'type'],
+                'sorts' => [
+                    'sujet' => 'sujet',
+                    'auteur' => DataGrid::byRelated(User::class, 'name', 'auteur_id'),
+                    'eleve' => DataGrid::byRelated(Eleve::class, 'nom', 'eleve_id'),
+                    'date' => 'created_at',
+                    'statut' => 'statut',
+                ],
+                'default' => ['date', 'desc'],
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['ouverte' => 'Ouverte', 'en_cours' => 'En cours', 'resolue' => 'Résolue', 'rejetee' => 'Rejetée']],
+                'type' => ['label' => 'Tous les auteurs', 'options' => ['parent' => 'Parents', 'maitre' => 'Maîtres']],
+            ],
         ]);
     }
 

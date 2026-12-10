@@ -12,7 +12,7 @@
         <x-stat-card label="Paiements à valider" :value="$paiementsEnAttente" hint="Déclarations en attente" />
     </div>
 
-    <section class="mt-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <section class="mt-6 rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card">
         <h2 class="font-semibold text-slate-900">Année scolaire active</h2>
         @if($anneeActive)
             <p class="mt-2 text-sm text-slate-600">{{ $anneeActive->libelle }} · du {{ $anneeActive->date_debut->format('d/m/Y') }} au {{ $anneeActive->date_fin->format('d/m/Y') }}</p>

@@ -6,20 +6,27 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Maitre\ReclamationRequest;
 use App\Models\Reclamation;
 use App\Models\User;
+use App\Support\DataGrid;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 
 class ReclamationController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
         $this->authorize('viewAny', Reclamation::class);
 
         return view('maitre.reclamations.index', [
-            'reclamations' => auth()->user()->reclamationsSoumises()
-                ->with(['eleve', 'traiteePar'])
-                ->latest()
-                ->paginate(20),
+            'reclamations' => DataGrid::paginate(auth()->user()->reclamationsSoumises()->with(['eleve', 'traiteePar']), $request, [
+                'search' => ['sujet', 'eleve.nom', 'eleve.prenom'],
+                'filters' => ['statut' => 'statut'],
+                'sorts' => ['sujet' => 'sujet', 'date' => 'created_at', 'statut' => 'statut'],
+                'default' => ['date', 'desc'],
+            ]),
+            'filtres' => [
+                'statut' => ['label' => 'Tous les statuts', 'options' => ['ouverte' => 'Ouverte', 'en_cours' => 'En cours', 'resolue' => 'Résolue', 'rejetee' => 'Rejetée']],
+            ],
         ]);
     }
 

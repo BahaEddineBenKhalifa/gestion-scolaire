@@ -2,7 +2,7 @@
 @section('title', 'Vérifier une note')
 @section('content')
     <x-page-heading title="Vérifier une note" description="Contrôlez les informations avant validation définitive." />
-    <div class="max-w-3xl rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="max-w-3xl rounded-2xl border border-slate-200/80 bg-white p-6 shadow-card">
         <div class="mb-6 grid gap-4 rounded-xl bg-slate-50 p-4 sm:grid-cols-2">
             <p><span class="block text-xs uppercase tracking-wide text-slate-500">Élève</span><strong>{{ $note->eleve?->prenom }} {{ $note->eleve?->nom }}</strong></p>
             <p><span class="block text-xs uppercase tracking-wide text-slate-500">Classe / matière</span><strong>{{ $note->enseignement?->classe?->nom }} · {{ $note->enseignement?->matiere?->nom }}</strong></p>
@@ -29,13 +29,13 @@
         @endif
         <form method="POST" action="{{ route('scolarite.notes.valider', $note) }}" class="space-y-5">
             @csrf @method('PATCH')
-            <div><x-input-label for="libelle" value="Intitulé de l’évaluation" /><x-text-input id="libelle" name="libelle" class="mt-1 block w-full" :value="old('libelle', $note->libelle)" required /><x-input-error :messages="$errors->get('libelle')" class="mt-2" /></div>
+            <div><x-input-label for="libelle" value="Intitulé de l’évaluation" /><x-text-input id="libelle" name="libelle" class="mt-1.5 block w-full" :value="old('libelle', $note->libelle)" required /><x-input-error :messages="$errors->get('libelle')" class="mt-1.5" /></div>
             <div class="grid gap-5 sm:grid-cols-3">
-                <div><x-input-label for="valeur" value="Note obtenue" /><x-text-input id="valeur" name="valeur" type="number" step="0.01" min="0" class="mt-1 block w-full" :value="old('valeur', $note->valeur)" required /><x-input-error :messages="$errors->get('valeur')" class="mt-2" /></div>
-                <div><x-input-label for="bareme" value="Barème" /><x-text-input id="bareme" name="bareme" type="number" step="0.01" min="0.01" class="mt-1 block w-full" :value="old('bareme', $note->bareme)" required /><x-input-error :messages="$errors->get('bareme')" class="mt-2" /></div>
-                <div><x-input-label for="date_evaluation" value="Date" /><x-text-input id="date_evaluation" name="date_evaluation" type="date" class="mt-1 block w-full" :value="old('date_evaluation', $note->date_evaluation->format('Y-m-d'))" required /><x-input-error :messages="$errors->get('date_evaluation')" class="mt-2" /></div>
+                <div><x-input-label for="valeur" value="Note obtenue" /><x-text-input id="valeur" name="valeur" type="number" step="0.01" min="0" class="mt-1.5 block w-full" :value="old('valeur', $note->valeur)" required /><x-input-error :messages="$errors->get('valeur')" class="mt-1.5" /></div>
+                <div><x-input-label for="bareme" value="Barème" /><x-text-input id="bareme" name="bareme" type="number" step="0.01" min="0.01" class="mt-1.5 block w-full" :value="old('bareme', $note->bareme)" required /><x-input-error :messages="$errors->get('bareme')" class="mt-1.5" /></div>
+                <div><x-input-label for="date_evaluation" value="Date" /><x-text-input id="date_evaluation" name="date_evaluation" type="date" class="mt-1.5 block w-full" :value="old('date_evaluation', $note->date_evaluation->format('Y-m-d'))" required /><x-input-error :messages="$errors->get('date_evaluation')" class="mt-1.5" /></div>
             </div>
-            <div class="flex justify-end gap-3 border-t border-slate-100 pt-4"><a href="{{ route('scolarite.notes.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Retour</a><x-primary-button>Valider la note</x-primary-button></div>
+            <div class="form-actions flex justify-end gap-3 border-t border-slate-100 pt-5"><a href="{{ route('scolarite.notes.index') }}" class="rounded-lg border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700">Retour</a><x-primary-button>Valider la note</x-primary-button></div>
         </form>
     </div>
 @endsection
