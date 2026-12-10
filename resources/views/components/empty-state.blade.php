@@ -1,9 +1,9 @@
-@props(['message' => 'Aucun élément à afficher.', 'icon' => 'inbox'])
+@props(['message' => 'Aucun élément à afficher.', 'icon' => 'inbox', 'filterable' => true])
 
 @php
     // Une grille filtrée et vide ne veut pas dire « rien d'enregistré » : on le dit, et on propose d'effacer.
     $criteria = \Illuminate\Support\Arr::except(request()->query(), ['page', 'sort', 'dir', 'per_page', 'imports_page']);
-    $filtered = collect($criteria)->filter(fn ($value) => filled($value))->isNotEmpty();
+    $filtered = $filterable && collect($criteria)->filter(fn ($value) => filled($value))->isNotEmpty();
     $kept = \Illuminate\Support\Arr::only(request()->query(), ['sort', 'dir', 'per_page']);
 @endphp
 
