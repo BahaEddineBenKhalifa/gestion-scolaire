@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Paiements')
 @section('content')
-    <x-page-heading title="Paiements à traiter" description="Vérifiez les déclarations et leurs justificatifs." />
+    <x-page-heading title="Paiements" description="Tous les paiements reçus : déclarations des parents à valider (avec leur justificatif) et encaissements au guichet." />
     <div class="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
         <x-grid.toolbar placeholder="Élève, matricule ou mode…" :filters="$filtres ?? []" :total="$paiements->total()" />
         <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-100 text-sm">

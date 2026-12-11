@@ -54,13 +54,14 @@
                         <x-input-error :messages="$errors->get('fichier')" class="mt-1.5" />
                     </div>
                     <div class="md:col-span-2" data-field>
-                        <x-input-label for="enseignement_id" value="Classe et matière" />
+                        <x-input-label for="enseignement_id" value="Classe et enseignant du relevé" />
                         <select id="enseignement_id" name="enseignement_id" required class="mt-1.5 block w-full rounded-xl border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 shadow-sm transition hover:border-slate-300 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15">
-                            <option value="">Choisir un enseignement</option>
-                            @foreach($enseignements as $enseignement)
-                                <option value="{{ $enseignement->id }}" @selected(old('enseignement_id') == $enseignement->id)>{{ $enseignement->classe->nom }} · {{ $enseignement->matiere->nom }} — {{ $enseignement->maitre->name }}</option>
+                            <option value="">Choisir la classe et l’enseignant</option>
+                            @foreach($releves as $releve)
+                                <option value="{{ $releve['id'] }}" @selected(old('enseignement_id') == $releve['id'])>{{ $releve['label'] }} · {{ $releve['matieres'] }}</option>
                             @endforeach
                         </select>
+                        <p class="mt-1.5 text-xs text-slate-500">Chaque colonne du relevé est rattachée à la matière dont le code est l’identifiant imprimé sur la fiche.</p>
                         <x-input-error :messages="$errors->get('enseignement_id')" class="mt-1.5" />
                     </div>
                     <div data-field>
@@ -102,12 +103,12 @@
     <section class="mb-6 overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
         <div class="border-b border-slate-100 px-5 py-3.5"><h2 class="font-semibold text-slate-900">Lots d’import OCR</h2></div>
         <div class="overflow-x-auto"><table class="min-w-full divide-y divide-slate-100 text-sm">
-            <thead class="bg-slate-50/80 text-left text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Évaluation</th><th class="px-5 py-3">Classe / matière</th><th class="px-5 py-3">Créé le</th><th class="px-5 py-3">Statut</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
+            <thead class="bg-slate-50/80 text-left text-[0.7rem] font-semibold uppercase tracking-wider text-slate-500"><tr><th class="px-5 py-3">Évaluation</th><th class="px-5 py-3">Classe / enseignant</th><th class="px-5 py-3">Créé le</th><th class="px-5 py-3">Statut</th><th class="px-5 py-3 text-right">Action</th></tr></thead>
             <tbody class="divide-y divide-slate-100 [&>tr]:transition-colors [&>tr:hover]:bg-slate-50/70">
                 @forelse($imports as $import)
                     <tr>
                         <td class="px-5 py-3.5 font-medium text-slate-900">{{ $import->libelle }}<span class="block text-xs text-slate-400">{{ $import->date_evaluation->format('d/m/Y') }}</span></td>
-                        <td class="px-5 py-3.5 text-slate-600">{{ $import->enseignement?->classe?->nom }} · {{ $import->enseignement?->matiere?->nom }}</td>
+                        <td class="px-5 py-3.5 text-slate-600">{{ $import->enseignement?->classe?->nom }} · {{ $import->enseignement?->maitre?->name }}</td>
                         <td class="px-5 py-3.5 text-slate-600">{{ $import->created_at->format('d/m/Y H:i') }}</td>
                         <td class="px-5 py-3.5"><x-status-badge :value="$import->statut" /></td>
                         <td class="whitespace-nowrap px-5 py-3 text-right space-x-1.5"><x-icon-button :href="route('scolarite.notes.importations.show', $import)" icon="eye" label="Consulter" tone="slate" /></td>

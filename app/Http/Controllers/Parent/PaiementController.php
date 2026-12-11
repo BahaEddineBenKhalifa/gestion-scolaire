@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Parent;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Parent\PaiementRequest;
-use App\Models\Echeancier;
 use App\Models\Eleve;
 use App\Models\Paiement;
 use App\Support\DataGrid;
@@ -20,7 +19,7 @@ class PaiementController extends Controller
         $eleveIds = auth()->user()->eleves()->select('eleves.id');
 
         return view('parent.paiements.index', [
-            'paiements' => DataGrid::paginate(Paiement::with(['eleve', 'echeancier'])->whereIn('eleve_id', $eleveIds), $request, [
+            'paiements' => DataGrid::paginate(Paiement::with('eleve')->whereIn('eleve_id', $eleveIds), $request, [
                 'search' => ['mode', 'eleve.nom', 'eleve.prenom'],
                 'filters' => ['enfant' => 'eleve_id', 'statut' => 'statut'],
                 'sorts' => [
@@ -40,12 +39,14 @@ class PaiementController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
         $this->authorize('create', Paiement::class);
 
         return view('parent.paiements.create', [
-            'eleves' => auth()->user()->eleves()->with('echeanciers')->orderBy('nom')->get(),
+            'eleves' => auth()->user()->eleves()->orderBy('prenom')->get(),
+            'eleveChoisi' => $request->query('eleve'),
+            'modes' => ['Virement', 'Versement bancaire', 'Chèque', 'Espèces'],
         ]);
     }
 
@@ -62,7 +63,7 @@ class PaiementController extends Controller
 
         Paiement::create($attributes);
 
-        return redirect()->route('parent.paiements.index')->with('status', 'Paiement déclaré pour validation.');
+        return redirect()->route('parent.frais.index')->with('status', 'Paiement déclaré : il sera compté dès sa validation par la scolarité.');
     }
 
     public function show(Paiement $paiement): View
@@ -70,24 +71,7 @@ class PaiementController extends Controller
         $this->authorize('view', $paiement);
 
         return view('parent.paiements.show', [
-            'paiement' => $paiement->load(['eleve', 'echeancier']),
-        ]);
-    }
-
-    public function echeancier(Eleve $eleve): View
-    {
-        $this->authorize('view', $eleve);
-
-        return view('parent.echeanciers.index', [
-            'eleve' => $eleve,
-            'echeanciers' => Echeancier::where('eleve_id', $eleve->id)
-                ->withSum([
-                    'paiements as montant_paye' => fn ($query) => $query
-                        ->where('statut', Paiement::STATUT_VALIDE),
-                ], 'montant')
-                ->with(['paiements' => fn ($query) => $query->latest('date_paiement')])
-                ->orderBy('date_echeance')
-                ->get(),
+            'paiement' => $paiement->load('eleve'),
         ]);
     }
 }

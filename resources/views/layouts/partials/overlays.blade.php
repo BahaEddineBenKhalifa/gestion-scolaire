@@ -2,11 +2,11 @@
 <div x-data="remoteModal(@js($modalRestore))" x-on:keydown.escape.window="close()">
     <div x-show="open" x-cloak class="fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto p-4 sm:items-center sm:p-6"
          role="dialog" aria-modal="true" x-bind:aria-label="title">
-        <div x-show="open" x-transition.opacity.duration.200ms class="fixed inset-0 bg-slate-900/50 backdrop-blur-sm" x-on:click="close()"></div>
+        <div x-show="open" x-transition.opacity.duration.120ms class="fixed inset-0 bg-slate-900/50" x-on:click="close()"></div>
 
         <div x-show="open"
-             x-transition:enter="transition ease-out duration-200" x-transition:enter-start="opacity-0 translate-y-3 sm:scale-[0.97]" x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
-             x-transition:leave="transition ease-in duration-150" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0 sm:scale-[0.97]"
+             x-transition:enter="transition-opacity ease-out duration-120" x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
+             x-transition:leave="transition-opacity ease-in duration-100" x-transition:leave-start="opacity-100" x-transition:leave-end="opacity-0"
              class="relative flex max-h-[calc(100vh-2rem)] w-full flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-pop sm:max-h-[calc(100vh-3rem)]"
              x-bind:class="sizeClass">
             <header class="flex shrink-0 items-start gap-3.5 border-b border-slate-100 px-6 py-4">

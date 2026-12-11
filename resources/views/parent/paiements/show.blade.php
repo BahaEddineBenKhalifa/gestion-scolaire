@@ -8,7 +8,7 @@
             <div><dt class="text-sm text-slate-500">Montant</dt><dd class="mt-1 font-semibold">{{ number_format((float) $paiement->montant, 2, ',', ' ') }} DT</dd></div>
             <div><dt class="text-sm text-slate-500">Date</dt><dd class="mt-1">{{ $paiement->date_paiement->format('d/m/Y') }}</dd></div>
             <div><dt class="text-sm text-slate-500">Mode</dt><dd class="mt-1">{{ $paiement->mode }}</dd></div>
-            <div><dt class="text-sm text-slate-500">Échéance</dt><dd class="mt-1">{{ $paiement->echeancier?->date_echeance?->format('d/m/Y') ?? 'Non précisée' }}</dd></div>
+            <div><dt class="text-sm text-slate-500">Déclaré le</dt><dd class="mt-1">{{ $paiement->created_at?->format('d/m/Y à H:i') }}</dd></div>
             <div><dt class="text-sm text-slate-500">Statut</dt><dd class="mt-1"><x-status-badge :value="$paiement->statut" /></dd></div>
         </dl>
         <p class="mt-6 rounded-lg bg-slate-50 p-4 text-sm text-slate-600">Le justificatif transmis est conservé dans l’espace privé de l’application. La scolarité mettra à jour le statut après vérification.</p>

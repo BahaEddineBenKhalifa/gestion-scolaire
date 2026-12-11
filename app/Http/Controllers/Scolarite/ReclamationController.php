@@ -57,7 +57,7 @@ class ReclamationController extends Controller
         $attributes['traitee_le'] = now();
         $reclamation->update($attributes);
 
-        return redirect()->route('scolarite.reclamations.show', $reclamation)
-            ->with('status', 'Réclamation mise à jour.');
+        return redirect()->route('scolarite.reclamations.index')
+            ->with('status', 'Réclamation « '.$reclamation->sujet.' » mise à jour.');
     }
 }

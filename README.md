@@ -82,14 +82,35 @@ Le compte parent supplémentaire permet de vérifier l’isolation des données 
 
 Ces comptes et ce mot de passe sont réservés au développement local. `SchoolDemoSeeder` refuse les environnements autres que `local` et `testing`. Une réexécution conserve le mot de passe des comptes déjà existants; modifiez-le ensuite depuis l’administration si nécessaire.
 
+### École Almas (relevé OCR réel)
+
+Pour présenter l’import OCR sur le relevé de la 5ème Almas (`بطاقة أعداد`, enseignant 40030), une base ne contenant que cette école se crée avec :
+
+```powershell
+docker compose exec app php artisan migrate:fresh --seed --seeder=EcoleAlmasSeeder
+```
+
+Attention : `migrate:fresh` vide la base. Le seeder crée l’année 2025-2026, la classe 5ème Almas, ses 4 matières (code = identifiant de colonne du relevé), ses 13 élèves (matricule = identifiant de ligne), le plan d’études de la 5ème année et ces comptes, mot de passe `password` :
+
+| Rôle | Adresse |
+|---|---|
+| Administrateur | `admin@ecole-almas.test` |
+| Scolarité | `scolarite@ecole-almas.test` |
+| Maître (id 40030) | `hela.benamor@ecole-almas.test` |
+| Parent de l’élève 32011 | `karim.sallem@ecole-almas.test` |
+
+Il ne crée ni note ni paiement : les notes viennent de l’import du relevé, les paiements des encaissements.
+
 ## Fonctionnalités et accès
 
 Après connexion, `/dashboard` redirige vers l’espace du rôle :
 
-- `/admin` : utilisateurs, classes, matières, années scolaires, élèves et enseignements
-- `/scolarite` : paiements, vérification des notes, réclamations et emplois du temps
-- `/maitre` : planning, présences, notes et réclamations
-- `/parent` : enfants, notes validées, planning, présences, paiements et réclamations
+- `/admin` : met en place l’école — utilisateurs, élèves (et leurs parents), classes, matières, années scolaires, affectations et plans d’études (frais d’un niveau découpés en tranches)
+- `/scolarite` : fait vivre l’école — vérification des notes (dont l’import OCR), frais de scolarité et encaissement au guichet, paiements déclarés à valider, réclamations et emplois du temps
+- `/maitre` : enseigne — planning en agenda (une séance ouvre l’appel), présences, notes et réclamations
+- `/parent` : suit ses enfants — planning en agenda, présences, notes validées, frais de scolarité (payé, reste, retard) et réclamations
+
+Frais de scolarité : chaque élève suit le plan d’études du niveau de sa classe. Le parent paie à son rythme ; chaque paiement validé solde les tranches dans l’ordre de leurs échéances, et une tranche échue non soldée est « en retard ». Les réclamations des parents et des maîtres sont traitées par la scolarité.
 
 Les contrôles d’accès limitent les parents aux données de leurs enfants et les maîtres à leurs enseignements. Les parents ne voient que les notes validées.
 
@@ -105,7 +126,7 @@ OCR_SERVICE_TIMEOUT=300
 
 L’URL par défaut permet au conteneur Laravel de joindre un service OCR publié sur l’hôte Windows, port `8090`. Modifiez-la si le service écoute ailleurs. `OCR_API_KEY` est facultative; l’en-tête `X-Api-Key` n’est envoyé que si une clé est renseignée. Le délai est exprimé en secondes.
 
-La scolarité importe un fichier PDF, JPG ou PNG depuis `/scolarite/notes`. Les identifiants OCR sont rapprochés strictement avec les matricules de la classe et le code matière de l’enseignement choisi. Les éléments inconnus, les marqueurs spéciaux et les erreurs restent consultables dans le lot. Toute note extraite demeure en attente jusqu’à sa correction éventuelle et sa validation explicite.
+La scolarité importe un fichier PDF, JPG ou PNG depuis `/scolarite/notes` en choisissant la classe et l’enseignant du relevé. Les identifiants OCR sont rapprochés strictement : chaque ligne avec le matricule d’un élève de la classe, chaque colonne avec la matière de cet enseignant dont le code est l’identifiant de la colonne. Le relevé s’affiche ensuite en grille colorée comme dans la visionneuse OCR ; « Valider le relevé » enregistre toutes les cellules, la lecture OCR pour celles que l’utilisateur n’a pas corrigées. Les éléments inconnus, les marqueurs spéciaux et les erreurs restent consultables dans le lot. Toute note extraite demeure en attente jusqu’à sa correction éventuelle et sa validation explicite.
 
 ## Tests et qualité
 

@@ -11,6 +11,7 @@ use App\Models\Enseignement;
 use App\Models\Matiere;
 use App\Models\Note;
 use App\Models\Paiement;
+use App\Models\PlanEtude;
 use App\Models\Presence;
 use App\Models\Reclamation;
 use App\Models\User;
@@ -23,6 +24,7 @@ use App\Policies\EnseignementPolicy;
 use App\Policies\MatierePolicy;
 use App\Policies\NotePolicy;
 use App\Policies\PaiementPolicy;
+use App\Policies\PlanEtudePolicy;
 use App\Policies\PresencePolicy;
 use App\Policies\ReclamationPolicy;
 use App\Policies\UserPolicy;
@@ -55,6 +57,7 @@ class AppServiceProvider extends ServiceProvider
         Gate::policy(Note::class, NotePolicy::class);
         Gate::policy(Echeancier::class, EcheancierPolicy::class);
         Gate::policy(Paiement::class, PaiementPolicy::class);
+        Gate::policy(PlanEtude::class, PlanEtudePolicy::class);
         Gate::policy(Reclamation::class, ReclamationPolicy::class);
     }
 }

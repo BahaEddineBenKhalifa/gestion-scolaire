@@ -18,11 +18,17 @@
         'retard' => 'En retard',
         'active' => 'Actif',
         'inactive' => 'Inactif',
+        'reglee' => 'Réglée',
+        'partielle' => 'Partielle',
+        'en_retard' => 'En retard',
+        'a_venir' => 'À venir',
+        'a_jour' => 'À jour',
+        'sans_plan' => 'Sans plan d’études',
     ];
     $tone = match ($value) {
-        'validee', 'valide', 'resolue', 'present', 'active', 'termine' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
-        'en_attente', 'en_cours', 'a_verifier', 'retard' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
-        'rejete', 'rejetee', 'absent', 'inactive', 'echec' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
+        'validee', 'valide', 'resolue', 'present', 'active', 'termine', 'reglee', 'a_jour' => 'bg-emerald-50 text-emerald-700 ring-emerald-600/20',
+        'en_attente', 'en_cours', 'a_verifier', 'retard', 'partielle' => 'bg-amber-50 text-amber-700 ring-amber-600/20',
+        'rejete', 'rejetee', 'absent', 'inactive', 'echec', 'en_retard' => 'bg-rose-50 text-rose-700 ring-rose-600/20',
         default => 'bg-slate-100 text-slate-700 ring-slate-500/10',
     };
 @endphp

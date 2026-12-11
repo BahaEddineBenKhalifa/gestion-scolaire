@@ -4,39 +4,22 @@ namespace App\Http\Controllers\Maitre;
 
 use App\Http\Controllers\Controller;
 use App\Models\EmploiDuTemps;
-use App\Support\DataGrid;
+use App\Support\Agenda;
 use Illuminate\Contracts\View\View;
-use Illuminate\Http\Request;
 
 class EmploiDuTempsController extends Controller
 {
-    public function index(Request $request): View
+    /** La semaine du maître en agenda ; une séance s'ouvre sur l'appel de la classe. */
+    public function index(): View
     {
         $this->authorize('viewAny', EmploiDuTemps::class);
-        $userId = auth()->id();
 
-        $query = EmploiDuTemps::with([
-            'enseignement.classe',
-            'enseignement.matiere',
-        ])->whereHas('enseignement', function ($query) use ($userId) {
-            $query->where('maitre_id', $userId);
-        });
+        $seances = EmploiDuTemps::with(['enseignement.classe', 'enseignement.matiere', 'enseignement.maitre'])
+            ->whereHas('enseignement', fn ($query) => $query->where('maitre_id', auth()->id()))
+            ->get();
 
         return view('maitre.emplois-du-temps.index', [
-            'emploisDuTemps' => DataGrid::paginate($query, $request, [
-                'search' => ['salle', 'enseignement.classe.nom', 'enseignement.matiere.nom'],
-                'filters' => ['jour' => 'jour_semaine'],
-                'sorts' => [
-                    'jour' => fn ($query, $dir) => $query->orderByRaw(DataGrid::weekdayOrder($query->qualifyColumn('jour_semaine')).' '.$dir)->orderBy($query->qualifyColumn('heure_debut'), $dir),
-                    'horaire' => 'heure_debut',
-                    'salle' => 'salle',
-                ],
-                'default' => ['jour', 'asc'],
-                'per_page' => 30,
-            ]),
-            'filtres' => [
-                'jour' => ['label' => 'Tous les jours', 'options' => ['lundi' => 'Lundi', 'mardi' => 'Mardi', 'mercredi' => 'Mercredi', 'jeudi' => 'Jeudi', 'vendredi' => 'Vendredi', 'samedi' => 'Samedi', 'dimanche' => 'Dimanche']],
-            ],
+            'agenda' => Agenda::semaine($seances, 'maitre'),
         ]);
     }
 }

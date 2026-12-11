@@ -28,6 +28,12 @@ class PaiementPolicy
         return $user->role === User::ROLE_PARENT;
     }
 
+    /** Paiement reçu au guichet : saisi et validé directement par la scolarité. */
+    public function encaisser(User $user): bool
+    {
+        return $user->role === User::ROLE_SCOLARITE;
+    }
+
     public function validate(User $user, Paiement $paiement): bool
     {
         return $user->role === User::ROLE_SCOLARITE

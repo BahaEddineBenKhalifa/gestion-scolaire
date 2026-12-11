@@ -1,6 +1,7 @@
 import './bootstrap';
 
 import Alpine from 'alpinejs';
+import releveGrid from './releve-grid';
 
 window.Alpine = Alpine;
 
@@ -167,6 +168,23 @@ const showErrors = (form, errors, summary) => {
     form.querySelector('[data-invalid]')?.focus({ preventScroll: false });
 };
 
+/* Formulaires préchargés au survol du bouton : au clic, la modale s'ouvre déjà remplie. */
+const PREFETCH_TTL = 30_000;
+const prefetched = new Map();
+const fetchForm = (url, { reuse = true } = {}) => {
+    const cached = prefetched.get(url);
+    if (reuse && cached && Date.now() - cached.at < PREFETCH_TTL) {
+        return cached.promise;
+    }
+    const promise = fetch(url, {
+        headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
+        credentials: 'same-origin',
+    }).then(async (response) => ({ ok: response.ok, status: response.status, redirected: response.redirected, finalUrl: response.url, html: await response.text() }));
+    prefetched.set(url, { at: Date.now(), promise });
+    promise.catch(() => prefetched.delete(url));
+    return promise;
+};
+
 Alpine.data('remoteModal', (restore = null) => ({
     open: false,
     loading: false,
@@ -178,6 +196,16 @@ Alpine.data('remoteModal', (restore = null) => ({
     opener: null,
 
     init() {
+        const warm = (event) => {
+            const trigger = event.target.closest?.('a[data-modal]');
+            if (trigger && sameOrigin(trigger.href)) {
+                fetchForm(trigger.href);
+            }
+        };
+        document.addEventListener('pointerover', warm, { passive: true });
+        document.addEventListener('focusin', warm);
+        document.addEventListener('touchstart', warm, { passive: true });
+
         document.addEventListener('click', (event) => {
             const trigger = event.target.closest('a[data-modal]');
             if (!trigger || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
@@ -203,17 +231,18 @@ Alpine.data('remoteModal', (restore = null) => ({
         this.subtitle = '';
         this.failed = false;
         this.loading = true;
-        this.open = true;
-        document.body.classList.add('overflow-hidden');
         this.$refs.body.replaceChildren();
+        document.body.classList.add('overflow-hidden');
+        // Contenu déjà là (préchargé) : la modale s'ouvre directement remplie. Sinon, le squelette
+        // n'apparaît que si le serveur tarde.
+        const slow = setTimeout(() => { this.open = true; }, 250);
 
         try {
-            const response = await fetch(url, {
-                headers: { 'X-Requested-With': 'XMLHttpRequest', Accept: 'text/html' },
-                credentials: 'same-origin',
-            });
+            // Après une erreur de validation, on relit le formulaire (pas de copie du cache).
+            const response = await fetchForm(url, { reuse: !previous });
+            prefetched.delete(url);
             const target = new URL(url, window.location.origin);
-            if (response.redirected && new URL(response.url).pathname !== target.pathname) {
+            if (response.redirected && new URL(response.finalUrl).pathname !== target.pathname) {
                 window.location.href = url;
                 return;
             }
@@ -221,7 +250,7 @@ Alpine.data('remoteModal', (restore = null) => ({
                 throw new Error(String(response.status));
             }
 
-            const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+            const doc = new DOMParser().parseFromString(response.html, 'text/html');
             const root = doc.querySelector('#page-content') ?? doc.body;
             const form =
                 root.querySelector('form[data-modal-form]') ??
@@ -265,7 +294,9 @@ Alpine.data('remoteModal', (restore = null) => ({
         } catch {
             this.failed = true;
         } finally {
+            clearTimeout(slow);
             this.loading = false;
+            this.open = true;
         }
     },
 
@@ -476,5 +507,7 @@ Alpine.data('commandPalette', (items = [], searches = []) => ({
         }
     },
 }));
+
+Alpine.data('releveGrid', releveGrid);
 
 Alpine.start();

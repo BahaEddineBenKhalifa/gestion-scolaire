@@ -10,7 +10,7 @@
                     <a class="rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-indigo-700" href="{{ route('parent.enfants.notes', $eleve) }}">Notes</a>
                     <a class="rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-indigo-700" href="{{ route('parent.enfants.emploi-du-temps', $eleve) }}">Planning</a>
                     <a class="rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-indigo-700" href="{{ route('parent.enfants.presences', $eleve) }}">Présences</a>
-                    <a class="rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-indigo-700" href="{{ route('parent.enfants.echeancier', $eleve) }}">Échéancier</a>
+                    <a class="rounded-lg bg-indigo-50 px-3 py-2 font-semibold text-indigo-700" href="{{ route('parent.enfants.echeancier', $eleve) }}">Frais de scolarité</a>
                 </div>
             </article>
         @empty

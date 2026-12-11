@@ -43,7 +43,7 @@
                 <div class="mx-auto my-3 hidden h-px w-6 bg-white/10 lg:collapsed:block" aria-hidden="true"></div>
                 <ul class="space-y-1">
                     @foreach($group['items'] as $item)
-                        @php($active = request()->routeIs($item['active']))
+                        @php($active = request()->routeIs(...(array) $item['active']))
                         <li x-show="navMatches(@js($item['label']))">
                             <a href="{{ route($item['route']) }}" title="{{ $item['label'] }}" @if($active) aria-current="page" @endif
                                @class([

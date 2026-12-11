@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\EleveController as AdminEleveController;
 use App\Http\Controllers\Admin\EnseignementController as AdminEnseignementController;
 use App\Http\Controllers\Admin\MatiereController as AdminMatiereController;
+use App\Http\Controllers\Admin\PlanEtudeController as AdminPlanEtudeController;
 use App\Http\Controllers\Admin\UtilisateurController as AdminUtilisateurController;
 use App\Http\Controllers\Maitre\DashboardController as MaitreDashboardController;
 use App\Http\Controllers\Maitre\EmploiDuTempsController as MaitreEmploiDuTempsController;
@@ -15,11 +16,13 @@ use App\Http\Controllers\Maitre\ReclamationController as MaitreReclamationContro
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\Parent\DashboardController as ParentDashboardController;
 use App\Http\Controllers\Parent\EleveController as ParentEleveController;
+use App\Http\Controllers\Parent\FraisController as ParentFraisController;
 use App\Http\Controllers\Parent\PaiementController as ParentPaiementController;
 use App\Http\Controllers\Parent\ReclamationController as ParentReclamationController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\Scolarite\DashboardController as ScolariteDashboardController;
 use App\Http\Controllers\Scolarite\EmploiDuTempsController as ScolariteEmploiDuTempsController;
+use App\Http\Controllers\Scolarite\FraisController as ScolariteFraisController;
 use App\Http\Controllers\Scolarite\NoteController as ScolariteNoteController;
 use App\Http\Controllers\Scolarite\PaiementController as ScolaritePaiementController;
 use App\Http\Controllers\Scolarite\ReclamationController as ScolariteReclamationController;
@@ -80,6 +83,9 @@ Route::middleware(['auth', 'role:admin'])
             ->parameters(['eleves' => 'eleve'])
             ->except(['show']);
         Route::resource('enseignements', AdminEnseignementController::class)->except(['show']);
+        Route::resource('plans-etudes', AdminPlanEtudeController::class)
+            ->parameters(['plans-etudes' => 'plan'])
+            ->except(['show']);
     });
 
 Route::middleware(['auth', 'role:scolarite'])
@@ -87,6 +93,11 @@ Route::middleware(['auth', 'role:scolarite'])
     ->name('scolarite.')
     ->group(function () {
         Route::get('/', [ScolariteDashboardController::class, 'index'])->name('dashboard');
+
+        Route::get('frais', [ScolariteFraisController::class, 'index'])->name('frais.index');
+        Route::get('frais/{eleve}', [ScolariteFraisController::class, 'show'])->name('frais.show');
+        Route::get('frais/{eleve}/encaisser', [ScolariteFraisController::class, 'encaisser'])->name('frais.encaisser');
+        Route::post('frais/{eleve}/encaisser', [ScolariteFraisController::class, 'enregistrer'])->name('frais.enregistrer');
 
         Route::get('paiements', [ScolaritePaiementController::class, 'index'])->name('paiements.index');
         Route::get('paiements/{paiement}', [ScolaritePaiementController::class, 'show'])->name('paiements.show');
@@ -99,6 +110,8 @@ Route::middleware(['auth', 'role:scolarite'])
         Route::post('notes/importer', [ScolariteNoteController::class, 'importer'])->name('notes.importer');
         Route::get('notes/importations/{ocrImport}', [ScolariteNoteController::class, 'importation'])
             ->name('notes.importations.show');
+        Route::patch('notes/importations/{ocrImport}/valider', [ScolariteNoteController::class, 'validerImportation'])
+            ->name('notes.importations.valider');
         Route::get('notes/{note}/verification', [ScolariteNoteController::class, 'verification'])
             ->name('notes.verification');
         Route::patch('notes/{note}/valider', [ScolariteNoteController::class, 'valider'])
@@ -149,12 +162,16 @@ Route::middleware(['auth', 'role:parent'])
     ->group(function () {
         Route::get('/', [ParentDashboardController::class, 'index'])->name('dashboard');
         Route::get('enfants', [ParentEleveController::class, 'index'])->name('enfants.index');
+        Route::get('notes', [ParentEleveController::class, 'toutesLesNotes'])->name('notes.index');
+        Route::get('planning', [ParentEleveController::class, 'planning'])->name('planning.index');
+        Route::get('presences', [ParentEleveController::class, 'toutesLesPresences'])->name('presences.index');
+        Route::get('frais', [ParentFraisController::class, 'index'])->name('frais.index');
         Route::get('enfants/{eleve}/notes', [ParentEleveController::class, 'notes'])->name('enfants.notes');
         Route::get('enfants/{eleve}/emploi-du-temps', [ParentEleveController::class, 'emploiDuTemps'])
             ->name('enfants.emploi-du-temps');
         Route::get('enfants/{eleve}/presences', [ParentEleveController::class, 'presences'])
             ->name('enfants.presences');
-        Route::get('enfants/{eleve}/echeancier', [ParentPaiementController::class, 'echeancier'])
+        Route::get('enfants/{eleve}/echeancier', [ParentFraisController::class, 'enfant'])
             ->name('enfants.echeancier');
 
         Route::resource('paiements', ParentPaiementController::class)->only([

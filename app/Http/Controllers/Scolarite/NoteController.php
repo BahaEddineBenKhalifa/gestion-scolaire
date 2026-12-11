@@ -12,6 +12,7 @@ use App\Models\Note;
 use App\Models\OcrImport;
 use App\Services\OcrService;
 use App\Support\DataGrid;
+use App\Support\ReleveOcr;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -43,9 +44,17 @@ class NoteController extends Controller
                 'default' => ['date', 'desc'],
             ]),
             'enseignements' => $enseignements,
+            // Un relevé = une classe et un enseignant ; ses colonnes donnent les matières.
+            'releves' => $enseignements
+                ->groupBy(fn ($e) => $e->classe_id.'-'.$e->maitre_id)
+                ->map(fn ($groupe) => [
+                    'id' => $groupe->first()->id,
+                    'label' => ($groupe->first()->classe?->nom ?? '—').' — '.($groupe->first()->maitre?->name ?? '—'),
+                    'matieres' => $groupe->map(fn ($e) => $e->matiere?->nom)->filter()->implode(', '),
+                ])->values(),
             'imports' => OcrImport::query()
                 ->select(['id', 'enseignement_id', 'libelle', 'date_evaluation', 'statut', 'created_at'])
-                ->with(['enseignement.classe', 'enseignement.matiere'])
+                ->with(['enseignement.classe', 'enseignement.maitre'])
                 ->latest()
                 ->paginate(10, ['*'], 'imports_page')
                 ->withQueryString(),
@@ -99,16 +108,10 @@ class NoteController extends Controller
                 ->with('error', 'L’extraction OCR a échoué. Le lot et le fichier sont conservés pour consultation.');
         }
 
-        $elevesParMatricule = $enseignement->classe->eleves->keyBy(
-            fn ($eleve) => (string) $eleve->matricule
-        );
-        $matiereIdsReconnus = collect($extraction['subjects'])
-            ->filter(fn ($subject) => is_array($subject)
-                && isset($subject['id'])
-                && is_scalar($subject['id'])
-                && (string) $subject['id'] === (string) $enseignement->matiere->code)
-            ->map(fn ($subject) => (string) $subject['id'])
-            ->all();
+        // Une fiche porte plusieurs matières : chaque colonne est rattachée à l'enseignement de la même
+        // classe et du même enseignant dont la matière a pour code l'identifiant de la colonne.
+        $elevesParMatricule = ReleveOcr::elevesParMatricule($enseignement);
+        $enseignementsParCode = ReleveOcr::enseignementsParCode($enseignement);
         $notesAcreer = [];
         $lignesNonAssociees = [];
 
@@ -153,7 +156,8 @@ class NoteController extends Controller
             foreach ($student['grades'] as $subjectId => $cell) {
                 $subjectId = (string) $subjectId;
 
-                if (! in_array($subjectId, $matiereIdsReconnus, true)) {
+                $enseignementCible = $enseignementsParCode->get($subjectId);
+                if (! $enseignementCible) {
                     $lignesNonAssociees[] = [
                         'row_index' => $rowIndex,
                         'student_id' => $studentId,
@@ -208,7 +212,7 @@ class NoteController extends Controller
                 $bareme = isset($cell['bareme']) ? (float) $cell['bareme'] : 20;
 
                 $notesAcreer[] = [
-                    'enseignement_id' => $enseignement->id,
+                    'enseignement_id' => $enseignementCible->id,
                     'ocr_import_id' => $import->id,
                     'eleve_id' => $eleve->id,
                     'libelle' => $attributes['libelle'],
@@ -282,9 +286,108 @@ class NoteController extends Controller
 
         return view('scolarite.notes.importation', [
             'import' => $ocrImport,
+            'grille' => ReleveOcr::grille($ocrImport),
             'lignesAExaminer' => $this->withoutCrops($ocrImport->lignes_non_associees ?? []),
             'extractionAffichee' => $this->withoutCrops($ocrImport->extraction),
         ]);
+    }
+
+    /**
+     * Valide le relevé depuis la grille : chaque valeur retenue (lue, confirmée ou corrigée) devient
+     * une note validée de l'élève, dans l'enseignement de sa colonne. Les cellules laissées vides ne
+     * changent rien : leurs notes OCR restent en attente.
+     */
+    public function validerImportation(Request $request, OcrImport $ocrImport): RedirectResponse
+    {
+        $cellules = $request->validate([
+            'cellules' => ['required', 'array'],
+            'cellules.*' => ['array'],
+            'cellules.*.*' => ['nullable', 'string', 'max:10'],
+        ])['cellules'];
+
+        $reference = $ocrImport->enseignement()->firstOrFail();
+        $eleves = ReleveOcr::elevesParMatricule($reference);
+        $enseignements = ReleveOcr::enseignementsParCode($reference);
+        $grades = collect($ocrImport->extraction['students'] ?? [])
+            ->filter(fn ($student) => is_array($student) && isset($student['id']) && is_scalar($student['id']))
+            ->mapWithKeys(fn ($student) => [(string) $student['id'] => (array) ($student['grades'] ?? [])]);
+
+        $aEnregistrer = [];
+        $erreurs = [];
+        foreach ($cellules as $studentId => $colonnes) {
+            $eleve = $eleves->get((string) $studentId);
+            foreach ((array) $colonnes as $subjectId => $saisie) {
+                $enseignement = $enseignements->get((string) $subjectId);
+                if (! $eleve || ! $enseignement || $saisie === null || trim($saisie) === '') {
+                    continue;
+                }
+
+                $valeur = ReleveOcr::valeur($saisie);
+                if ($valeur === null || $valeur < 0 || $valeur > ReleveOcr::BAREME) {
+                    $erreurs["cellules.$studentId.$subjectId"] = "« $saisie » n’est pas une note valide (0 à ".ReleveOcr::BAREME.') pour '.trim($eleve->prenom.' '.$eleve->nom).'.';
+
+                    continue;
+                }
+
+                $aEnregistrer[] = [$eleve, $enseignement, $valeur, $grades[(string) $studentId][(string) $subjectId] ?? null, (string) $studentId, (string) $subjectId];
+            }
+        }
+
+        if ($erreurs !== []) {
+            return back()->withErrors($erreurs)->withInput();
+        }
+
+        DB::transaction(function () use ($ocrImport, $aEnregistrer, $enseignements, $eleves): void {
+            foreach ($aEnregistrer as [$eleve, $enseignement, $valeur, $cell, $studentId, $subjectId]) {
+                $note = Note::firstOrNew([
+                    'ocr_import_id' => $ocrImport->id,
+                    'eleve_id' => $eleve->id,
+                    'enseignement_id' => $enseignement->id,
+                ]);
+
+                $note->fill([
+                    'libelle' => $ocrImport->libelle,
+                    'valeur' => $valeur,
+                    'bareme' => ReleveOcr::BAREME,
+                    'date_evaluation' => $ocrImport->date_evaluation,
+                    'source' => Note::SOURCE_OCR,
+                    'statut' => Note::STATUT_VALIDEE,
+                    'fichier_source' => $ocrImport->fichier_source,
+                    'validee_par' => auth()->id(),
+                    'validee_le' => now(),
+                ]);
+                if (! $note->exists) {
+                    $note->donnees_ocr = ['student_id' => $studentId, 'subject_id' => $subjectId, 'cell' => $cell];
+                }
+                $note->save();
+            }
+
+            // Le lot est terminé quand chaque cellule rattachée (élève de la classe × colonne de la
+            // fiche reliée à une matière) a sa note validée.
+            $colonnes = collect($ocrImport->extraction['subjects'] ?? [])
+                ->filter(fn ($subject) => is_array($subject) && isset($subject['id']) && is_scalar($subject['id'])
+                    && $enseignements->has((string) $subject['id']))
+                ->count();
+            $lignes = collect($ocrImport->extraction['students'] ?? [])
+                ->filter(fn ($student) => is_array($student) && isset($student['id']) && is_scalar($student['id'])
+                    && $eleves->has((string) $student['id']))
+                ->count();
+            $attendues = $colonnes * $lignes;
+            $validees = $ocrImport->notes()->where('statut', Note::STATUT_VALIDEE)->count();
+            $enAttente = $ocrImport->notes()->where('statut', Note::STATUT_EN_ATTENTE)->exists();
+
+            $ocrImport->update([
+                'statut' => ! $enAttente && $validees >= $attendues ? OcrImport::STATUT_TERMINE : OcrImport::STATUT_A_VERIFIER,
+            ]);
+        });
+
+        $total = count($aEnregistrer);
+
+        return redirect()
+            ->route('scolarite.notes.importations.show', $ocrImport)
+            ->with('status', $total === 0
+                ? 'Aucune note à enregistrer : confirmez ou corrigez au moins une cellule.'
+                : $total.' note'.($total > 1 ? 's' : '').' validée'.($total > 1 ? 's' : '').' et enregistrée'.($total > 1 ? 's' : '').'.');
     }
 
     public function valider(ValiderNoteRequest $request, Note $note): RedirectResponse
@@ -377,17 +480,6 @@ class NoteController extends Controller
 
     private function cropDataUri(mixed $crop): ?string
     {
-        if (! is_string($crop) || trim($crop) === '') {
-            return null;
-        }
-
-        $encoded = str_starts_with($crop, 'data:image/png;base64,')
-            ? substr($crop, strlen('data:image/png;base64,'))
-            : $crop;
-        $binary = base64_decode($encoded, true);
-
-        return $binary !== false && str_starts_with($binary, "\x89PNG\r\n\x1a\n")
-            ? 'data:image/png;base64,'.base64_encode($binary)
-            : null;
+        return ReleveOcr::cropDataUri($crop);
     }
 }
